@@ -23,3 +23,30 @@ UCI states the dataset has no missing values, but CustomerID and Description bot
 ## Limitations carried forward
 
 Revenue here is gross sales value, not profit, because no cost data exists. The data covers one retailer for about one year, so seasonality cannot be separated from growth. Many customers are wholesalers, so a "customer" may be a business account.
+
+## Cleaning results
+
+`src/clean_data.py` applies the decisions above in order. Because some issues overlap, later steps remove fewer rows than the raw counts suggest.
+
+| Step | Rows removed | Rows remaining |
+|---|---|---|
+| Raw file | | 541,909 |
+| 1. Exact duplicates | 5,268 | 536,641 |
+| 2. Bad debt adjustments | 3 | 536,638 |
+| 3. Zero or negative UnitPrice (issues 3 and 4) | 2,510 | 534,128 |
+
+Step 3 removes 5 fewer rows than the 2,515 zero price rows found in inspection, because those 5 were duplicates already removed in step 1.
+
+Flags on the 534,128 remaining rows:
+
+| Flag | Rows |
+|---|---|
+| LineType product | 531,208 |
+| LineType non_merchandise | 2,889 |
+| LineType voucher | 31 |
+| IsCancellation | 9,251 |
+| No CustomerID (HasCustomer is False) | 132,564 |
+
+Most rows without a CustomerID are ordinary product lines, so customer level metrics cover about 75% of lines. Description contains only text after cleaning.
+
+Output: `data/processed/transactions_clean.parquet` (not committed; regenerate with `python src/download_data.py` then `python src/clean_data.py`).
